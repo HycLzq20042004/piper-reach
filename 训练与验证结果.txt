@@ -1,0 +1,100 @@
+PiPER Reach 项目：训练与验证结果
+完成日期：2026-10-28（北京时间）
+
+结果：已完成独立项目创建、现有模型导入、GPU 强化学习训练和最新策略回放。
+项目：C:\Users\huang\Documents\ChatGPT\isaac\piper_reach
+专用环境：项目目录下的 .venv
+任务：Isaac-PiPER-Reach-v0
+后端：Newton / MuJoCo-Warp；训练算法：RSL-RL PPO
+
+原项目保护
+模型来自 D:\IsaacSim\projects\PiPER_OfficialV2_04 的既有资产。
+已复制所需 URDF、STL、USD、许可证，19 个源文件及归档副本的 SHA256 均与创建时一致。
+训练使用新项目中自包含的 USD；没有修改原 PiPER 项目、Isaac Sim 6.2 或 Isaac Lab v3.0.0 源码。
+资产准备仅在新副本中展开实例、把碰撞 API 放到 Mesh、为每个连杆创建保守凸包配置。
+
+模型验证
+底座固定、双指保持开度、重力、自碰撞和桌面碰撞开启。
+末端为 gripper_base 沿局部 Z 轴偏移 0.12 米，使用原项目的夹爪中心定义。
+动态仿真与 URDF 计算的末端坐标差约 0.14 微米，底座漂移为 0。
+64 个几何可达性样本全部通过；离线 IK 仅用于检查，不参与策略控制。
+
+训练
+512 个并行环境，600 次 PPO 迭代，7,372,800 个环境采样步。
+训练阶段耗时 481.85 秒，另有首次构建、内核编译开销。
+训练平均回报由约 -0.009 升至 27.22。
+最后 20 次迭代记录的平均末端误差约 0.84 mm，训练到达指标为 100%。
+已保存 7 个 Checkpoint：0、100、200、300、400、500、599。
+
+最终 Checkpoint：
+C:\Users\huang\Documents\ChatGPT\isaac\piper_reach\logs\rsl_rl\piper_reach\2026-10-28_12-26-12\model_599.pt
+
+独立验证
+使用与训练不同的固定种子和 256 个新目标，包含工作空间八个角点和中心。
+对照组和训练策略采用相同初始状态与目标，单回合约 4 秒。
+成功标准：末端进入目标 3 cm 范围，并连续保持至少 0.5 秒。
+
+训练策略：
+- 到达比例：100%（256/256）
+- 连续保持至少 0.5 秒：100%（256/256）
+- 最后 0.5 秒持续位于目标范围：100%
+- 平均最终误差：0.640 mm
+- 中位最终误差：0.408 mm
+- 95% 的最终误差低于：1.877 mm
+- 最后一秒平均误差：0.641 mm
+- 平均回报：27.19
+
+零动作基线：平均最终误差约 147.2 mm，3 cm 内到达及保持比例约 0.78%。
+上述精度指当前仿真配置、状态观测和目标空间。
+
+回放
+已通过官方 play 命令加载 model_599.pt，打开单机械臂 Newton Viewer。
+绿色球表示目标，橙色小球表示夹爪中心，约每 4 秒重置目标。
+官方回放已导出 TorchScript policy.pt 和 ONNX policy.onnx。
+本次自动打开的回放可双击 Stop-Reach.cmd 停止。
+以后双击 Play-Reach.cmd 打开的回放，可在其终端按 Ctrl+C 停止。
+
+资源与版本
+训练期间的采样包含同时进行的 Checkpoint 评估：GPU 利用率最高 80%，显存最高 1349 MiB，
+功率最高约 54.8 W。全系统 RAM 峰值约 26.75 GiB，包含其他应用；最低可用约 4.69 GiB。
+Isaac Lab v3.0.0，Python 3.12.16，PyTorch 2.11.0+cu130，Newton 1.6.1，
+Warp 1.17.0，MuJoCo-Warp 3.12.0，RSL-RL 5.5.1，项目版本 0.1.0。
+
+启动
+cd C:\Users\huang\Documents\ChatGPT\isaac\piper_reach
+.\Train-Reach.cmd       从头训练
+.\Play-Reach.cmd        播放最新策略
+.\Evaluate-Reach.cmd    独立评估
+.\Stop-Reach.cmd        停止本次自动打开的回放
+
+固定播放本次最终策略：
+.\Piper.cmd isaaclab play --task Isaac-PiPER-Reach-v0 --num_envs 1 --checkpoint logs/rsl_rl/piper_reach/2026-10-28_12-26-12/model_599.pt --viz newton_gl --real-time physics=newton_mjwarp
+
+检查
+项目注册、资产自包含及碰撞网格测试：2 passed。
+Ruff 静态检查与格式检查：通过。
+模型源文件与归档副本完整性：19 个文件均通过。
+详细使用方式、指定目标点命令、继续训练命令和 TensorBoard 命令见 README.md。
+
+已知范围
+本阶段学习位置到达，夹爪朝向自由，双指保持固定开度。
+模型使用每连杆一个保守凸包；后续抓取需要细化双指及桶的碰撞形状。
+Newton 对每个模型执行了一次运行时惯量校正，未写回源文件；源 URDF 惯量正定性与三角不等式检查通过。
+训练结束时出现一次 Pyglet 窗口焦点回调的退出提示，进程退出码为 0；Checkpoint、加载和回放验证通过。
+
+后续建议
+先增加末端朝向目标，再扩展夹爪动作、红块接近与抬升，最后增加绿色桶放置奖励。
+完成状态观测的抓放后，再加入相机、随机化与动作延迟。
+保留现有 Reach 任务与权重，新增 PickPlace 任务和独立实验目录。
+
+证据
+README.md                         项目说明与命令
+证据目录 evidence/：
+model-check.json                  模型动态检查
+source-preservation.json          源资产完整性
+train.log                         完整训练日志
+evaluation.json                   最终 256 目标评估
+summary.json                      训练、版本、资源和惯量检查
+training-results.png              训练及验证曲线
+pytest.log、ruff.log              质量检查结果
+

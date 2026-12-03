@@ -1,0 +1,60 @@
+PiPER 抓放任务使用说明
+
+项目目录：C:\Users\huang\Documents\ChatGPT\isaac\piper_reach
+任务名称：Isaac-PiPER-PickPlace-v0
+原 Reach 任务名称仍为 Isaac-PiPER-Reach-v0，原模型、源代码和训练权重保留。
+
+在 PowerShell 中进入项目：
+cd C:\Users\huang\Documents\ChatGPT\isaac\piper_reach
+
+训练新策略（独立保存到 logs\rsl_rl\piper_pick_place）：
+.\Train-PickPlace.cmd
+指定迭代次数：
+.\Train-PickPlace.cmd --max_iterations 500
+训练同时显示 4 个环境（会增加开销）：
+.\Piper.cmd isaaclab train --task Isaac-PiPER-PickPlace-v0 --num_envs 256 --viz newton_gl --max_visible_envs 4 physics=newton_mjwarp
+
+播放验证后推荐的抓放策略（当前固定为 model_100.pt）：
+.\Play-PickPlace.cmd
+独立评估推荐的抓放策略（结果写入 evaluation-rerun.json）：
+.\Evaluate-PickPlace.cmd
+停止本次自动打开的抓放回放：
+.\Stop-PickPlace.cmd
+手动打开的回放可关闭 Newton Viewer 或在启动它的终端按 Ctrl+C。
+
+继续最近的抓放训练：
+.\Train-PickPlace.cmd --checkpoint latest --max_iterations 300
+查看 TensorBoard（输出日志中显示本机访问地址）：
+.\Piper.cmd tensorboard --logdir logs/rsl_rl/piper_pick_place
+
+原 Reach 仍使用 Play-Reach.cmd、Train-Reach.cmd、Evaluate-Reach.cmd。
+两个任务的动作空间不同，请勿相互加载权重。
+Play-PickPlace.cmd 默认读取 evidence\pickplace\recommended-checkpoint.txt；全部较新权重仍然保留。
+如需播放自己新训练的最新版本，可用 .\Play-PickPlace.cmd --checkpoint latest。
+
+本任务的实现范围
+- 物理：Newton / MuJoCo-Warp；GPU 并行；60 Hz 控制、240 Hz 内部物理步。
+- 红块：4 cm 正方体，40 g；每次在 x=[0.285,0.315] m、y=[-0.115,-0.085] m 随机重置。
+- 绿桶：开口方桶，桶底和四面墙分别碰撞；内开口 15.6 x 13.6 cm，高 6 cm，桶底厚 8 mm。
+- 抓取使用原 PiPER 双指几何的独立凸包，新增派生 USD 只设置夹指摩擦系数 1.0。
+- 机械臂保持工具 +Z 轴朝下，固定完整姿态，四元数使用 Isaac Lab 3.0 的 xyzw 顺序。
+- 控制方式是“分阶段运动引导 + PPO 残差控制”。七个阶段为接近、下降、闭合、抬升、搬运、释放、退开。
+- PPO 输出 4 维：XYZ 各最多 15 mm 修正，以及每根夹指最多 12 mm 的开合修正。6 轴关节由受限位保护的逆运动学控制。
+- 阶段顺序和基础轨迹由控制器提供，不是从零自行发现整个流程的端到端策略。零残差控制器本身也会抓放；评估报告给出其对照结果。
+- 方块在回合开始后只受物理作用；没有吸附、焊接、跟随末端的对象位姿写入或人为搬运。
+- 成功要求：曾抬高、整块在桶内、夹爪已张开并离开、物体速度低于 5 cm/s，并连续稳定 0.5 s。
+- 观测使用仿真真值，包括关节、末端、方块位置和速度；目前不使用 RGBD 识别，也没有连接实体机械臂。
+- 随机范围仅为以上小区域；未验证不同大小、质量、摩擦、任意位置/姿态的物体。
+
+新增代码与证据
+src\piper_reach\tasks\pick_place\env_cfg.py：场景、执行器、动作、奖励、步长。
+src\piper_reach\tasks\pick_place\mdp.py：姿态 IK、夹爪控制、阶段引导、成功判定。
+src\piper_reach\tasks\pick_place\agents.py：PPO 配置。
+src\piper_reach\assets\data\piper\piper_pick.usdc：独立的抓放模型派生文件。
+scripts\evaluate_pick_place.py：完整回合测试及负对照。
+evidence\pickplace\：训练日志、评估 JSON、资源记录、结果曲线和保留性核验。
+
+下一步建议
+先在新任务里扩大方块位置/姿态范围并随机化质量与摩擦，再引入动作延迟、噪声和更精细的夹指碰撞分解。
+随后增加绿色桶位置变化、视觉观测和失败恢复。原 Reach 可作为独立回归任务继续保留。
+

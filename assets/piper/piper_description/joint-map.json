@@ -1,0 +1,238 @@
+{
+  "source_commit": "ac41fcbcdda598f01b51cf6175ed9a24d0dacadc",
+  "source_urdf_sha256": "c1a5c29ae9b91160557ed02bddd47365a71f0eb1653abb4997eb34f124021486",
+  "units": {
+    "length": "meter",
+    "revolute": "radian",
+    "prismatic": "meter",
+    "mass": "kg",
+    "inertia": "kg*m^2"
+  },
+  "root": "dummy_link",
+  "joints": [
+    {
+      "name": "base_to_dummy",
+      "type": "fixed",
+      "parent": "dummy_link",
+      "child": "base_link",
+      "origin": {
+        "xyz": "0 0 0",
+        "rpy": "0 0 0"
+      },
+      "axis": null,
+      "limit": null,
+      "mimic": null,
+      "dynamics": null
+    },
+    {
+      "name": "joint1",
+      "type": "revolute",
+      "parent": "base_link",
+      "child": "link1",
+      "origin": {
+        "xyz": "0 0 0.123",
+        "rpy": "0 0 0"
+      },
+      "axis": {
+        "xyz": "0 0 1"
+      },
+      "limit": {
+        "lower": -2.618,
+        "upper": 2.618,
+        "effort": 100.0,
+        "velocity": 5.0
+      },
+      "mimic": null,
+      "dynamics": null
+    },
+    {
+      "name": "joint2",
+      "type": "revolute",
+      "parent": "link1",
+      "child": "link2",
+      "origin": {
+        "xyz": "0 0 0",
+        "rpy": "1.5708 -0.1359 -3.1416"
+      },
+      "axis": {
+        "xyz": "0 0 1"
+      },
+      "limit": {
+        "lower": 0.0,
+        "upper": 3.14,
+        "effort": 100.0,
+        "velocity": 5.0
+      },
+      "mimic": null,
+      "dynamics": null
+    },
+    {
+      "name": "joint3",
+      "type": "revolute",
+      "parent": "link2",
+      "child": "link3",
+      "origin": {
+        "xyz": "0.28503 0 0",
+        "rpy": "0 0 -1.7939"
+      },
+      "axis": {
+        "xyz": "0 0 1"
+      },
+      "limit": {
+        "lower": -2.967,
+        "upper": 0.0,
+        "effort": 100.0,
+        "velocity": 5.0
+      },
+      "mimic": null,
+      "dynamics": null
+    },
+    {
+      "name": "joint4",
+      "type": "revolute",
+      "parent": "link3",
+      "child": "link4",
+      "origin": {
+        "xyz": "-0.021984 -0.25075 0",
+        "rpy": "1.5708 0 0"
+      },
+      "axis": {
+        "xyz": "0 0 1"
+      },
+      "limit": {
+        "lower": -1.745,
+        "upper": 1.745,
+        "effort": 100.0,
+        "velocity": 5.0
+      },
+      "mimic": null,
+      "dynamics": null
+    },
+    {
+      "name": "joint5",
+      "type": "revolute",
+      "parent": "link4",
+      "child": "link5",
+      "origin": {
+        "xyz": "0 0 0",
+        "rpy": "-1.5708 0 0"
+      },
+      "axis": {
+        "xyz": "0 0 1"
+      },
+      "limit": {
+        "lower": -1.22,
+        "upper": 1.22,
+        "effort": 100.0,
+        "velocity": 5.0
+      },
+      "mimic": null,
+      "dynamics": null
+    },
+    {
+      "name": "joint6",
+      "type": "revolute",
+      "parent": "link5",
+      "child": "link6",
+      "origin": {
+        "xyz": "8.8259E-05 -0.091 0",
+        "rpy": "1.5708 0 0"
+      },
+      "axis": {
+        "xyz": "0 0 1"
+      },
+      "limit": {
+        "lower": -2.0944,
+        "upper": 2.0944,
+        "effort": 100.0,
+        "velocity": 3.0
+      },
+      "mimic": null,
+      "dynamics": null
+    },
+    {
+      "name": "joint6_to_gripper_base",
+      "type": "fixed",
+      "parent": "link6",
+      "child": "gripper_base",
+      "origin": {
+        "xyz": "0 0 0",
+        "rpy": "0 0 0"
+      },
+      "axis": null,
+      "limit": null,
+      "mimic": null,
+      "dynamics": null
+    },
+    {
+      "name": "joint7",
+      "type": "prismatic",
+      "parent": "gripper_base",
+      "child": "link7",
+      "origin": {
+        "xyz": "0 0 0.1358",
+        "rpy": "1.5708 0 0"
+      },
+      "axis": {
+        "xyz": "0 0 1"
+      },
+      "limit": {
+        "lower": 0.0,
+        "upper": 0.035,
+        "effort": 10.0,
+        "velocity": 1.0
+      },
+      "mimic": null,
+      "dynamics": null
+    },
+    {
+      "name": "joint8",
+      "type": "prismatic",
+      "parent": "gripper_base",
+      "child": "link8",
+      "origin": {
+        "xyz": "0 0 0.1358",
+        "rpy": "1.5708 0 -3.1416"
+      },
+      "axis": {
+        "xyz": "0 0 -1"
+      },
+      "limit": {
+        "lower": -0.035,
+        "upper": 0.0,
+        "effort": 10.0,
+        "velocity": 1.0
+      },
+      "mimic": null,
+      "dynamics": null
+    }
+  ],
+  "arm_order": [
+    "joint1",
+    "joint2",
+    "joint3",
+    "joint4",
+    "joint5",
+    "joint6"
+  ],
+  "gripper_order": [
+    "joint7",
+    "joint8"
+  ],
+  "gripper_mapping": {
+    "candidate_joint7": "+opening/2",
+    "candidate_joint8": "-opening/2",
+    "opening_range_m": [
+      0,
+      0.07
+    ],
+    "hardware_mapping_verified": false
+  },
+  "base_world_pose": null,
+  "left_right_base_layout": null,
+  "tool_center_point": null,
+  "camera_intrinsics_extrinsics": null,
+  "hardware_model_match_verified": false,
+  "effort_velocity_are_source_descriptions_not_verified_actuator_performance": true,
+  "actuator_stiffness_damping_friction_identified": false
+}

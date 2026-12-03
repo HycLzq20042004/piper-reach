@@ -1,0 +1,69 @@
+PiPER 单臂实时视觉抓放（2026-11-02）
+
+这次实现了什么
+新增任务 Isaac-PiPER-VisionPickPlace-v0。固定全局相机的实时 RGB 图像用于分割红块和绿桶，
+理想深度加已知相机标定把像素转换为三维位置；反馈控制器输出末端位姿和夹爪开度，
+逆运动学驱动 PiPER 关节。机械臂依靠接触和摩擦夹持，不使用物体焊接、吸附或外力辅助。
+抓取后继续识别被夹住的红块，用图像中的红块与桶中心位置误差修正运输动作，
+在桶口上方对准后松夹。每轮自动随机移动红块、绿桶并重新开始。
+
+摄像头的实际分工
+1. head_camera：640x480 RGB + optical-axis depth；每 0.1 秒仿真时间读取一次。
+   它负责红块/绿桶定位、运输阶段对准，以及观察抬升、放置结果。每次读取都断言帧号递增。
+   安装位置（相对基座）(0.75,-0.35,0.70) 米，朝向 (0.30,0,0.04)，水平视场 65 度。
+2. wrist_camera：640x480，用于近距离观察和检查，当前不参与动作决策。
+   它随夹爪运动。新任务只用单臂；此前的三相机双臂观察任务仍独立保留。
+
+动作决策读取的内容
+实时 RGB、理想深度、相机内外参、机器人自身 TCP 反馈。
+已知先验：红块边长 4 厘米、桌面高度、红/绿颜色、固定向下的夹爪姿态。
+控制器文件 control.py 不接收仿真环境对象。仿真中红块/桶的真实状态仅由测试脚本在
+初始化、显式移动目标测试和结果评分时读取/写入，不传给视觉控制器。
+
+打开演示
+在此目录双击 View-VisionPickPlace.cmd。
+或者 PowerShell：
+  cd C:\Users\huang\Documents\ChatGPT\isaac\piper_reach
+  .\View-VisionPickPlace.cmd
+
+窗口标题 PiPER Vision Pick and Place。
+Visual Feedback 面板左侧是驱动控制的全局相机，红框/绿框表示图像检测；
+右上是腕部相机，右下 PHASE 显示 acquire/hover/descend/close/lift/transport/
+release/retreat/verify，分别对应识别、靠近、下降、夹紧、抬升、运输、松夹、退开、确认。
+三维大窗口显示接触运动。无需再加载旧 PPO 权重，直接观察自动重复的抓放。
+关闭窗口即可停止；本次自动打开的后台演示也可用 Stop-VisionPickPlace.cmd 停止。
+Stop 脚本会先核对记录 PID 的可执行文件和命令，避免停止其他进程。
+
+复查结果
+  .\Test-VisionPickPlace.cmd
+执行 4 个并行环境、共 16 次随机位置测试，输出 evidence\vision_pickplace\evaluation-latest.json。
+
+移动目标的反馈测试：
+  .\Piper.cmd python scripts/run_vision_pickplace.py --num_envs 4 --trials 4 --seed 31415 --move-target --output moved-target-latest.json
+在接近过程中把红块沿 X 移动 2 厘米，再让相机重新识别、抓取。
+
+遮蔽图像的负对照：
+  .\Piper.cmd python scripts/run_vision_pickplace.py --num_envs 4 --trials 4 --blank-images --output blank-images-latest.json
+此项期望 success_rate=0，phase=failed，lifted=false：没有视觉输入时不能获取目标并启动抓取。
+
+本次最终验证（具体记录见 evidence\vision_pickplace）
+final-randomized-16.json：16/16 次完整抓放；视觉结果判定也为 16/16。
+抓取前红块三维定位误差均值约 1.07 毫米，95 分位约 1.77 毫米；桶中心 XY 均值约 0.91 毫米。
+moved-target-feedback.json：移动目标 4/4 次完整抓放。
+final-blank-images.json：遮蔽图像时 4/4 次未获取目标、未抓起方块，符合负对照预期。
+成功标准由独立评估器检查：曾被夹起、松夹、机械臂退开、旋转后全部方块角点落在桶内，
+物块速度小于 0.05 米/秒且稳定至少 0.5 秒。控制器自己的视觉成功判定另外记录。
+pytest.log：12 项测试通过；ruff 检查通过。
+preservation-before.json / preservation-after.json：26 个已有任务源码、资产和权重文件 SHA256 一致。
+早期调试失败日志保留用于追溯；评估最终成果请使用上述 final-* 与 moved-target-feedback 文件。
+
+保留与边界
+旧 Reach、旧 PickPlace、旧三相机任务及其权重均保留，没有修改 D 盘原 PiPER 项目和 Isaac Sim。
+新任务代码在 src\piper_reach\tasks\vision_pick_place；新桶资产 vision_bucket.usda 单独保存。
+未升级驱动、CUDA 或修改系统环境；使用现有独立 .venv，未下载大型视觉模型。
+这是“经典 RGB-D 视觉 + 状态机 + 反馈 IK”的仿真验证，不是新训练的 PPO、VLA 或 π0.5。
+本次没有生成新的神经网络权重或训练数据集，也没有连接或部署真实机械臂。
+理想深度、颜色清晰、单个红块/绿桶、已知尺寸及有限位置范围是当前前提。
+测试红块中心 X=0.28~0.32、Y=-0.12~-0.08 米；桶中心 X=0.285~0.315、Y=0.105~0.135 米。
+移动目标测试额外沿 X 增加 0.02 米。小样本结果不能保证任意场景或真实相机同样成功。
+下一步可独立增加深度噪声、遮挡、颜色/光照变化和尺寸变化，再考虑真机标定与限速部署。

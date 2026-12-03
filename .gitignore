@@ -11,6 +11,8 @@ logs/
 outputs/
 videos/
 wandb/
+evidence/
+imgui.ini
 
 .vscode/settings.json
 .vscode/launch.json

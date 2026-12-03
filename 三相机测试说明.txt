@@ -1,0 +1,64 @@
+PiPER 双臂三相机测试说明（2026-11-02）
+
+本次已建立独立任务 Isaac-PiPER-ThreeCamera-v0。原 Reach、PickPlace 代码、模型和权重保留。
+场景包含两个 PiPER、两个红块、一个绿色桶，以及三台实际输出图像的虚拟相机。
+左臂加载原 PickPlace 的推荐 model_100.pt；右臂只做小幅转动和夹爪开合，以测试相机随动。
+这不是双臂强化学习训练，也没有用图像控制机器人；本阶段检验相机布局与传感器输出。
+
+启动方式（PowerShell）
+cd C:\Users\huang\Documents\ChatGPT\isaac\piper_reach
+.\View-ThreeCameras.cmd
+默认实时预览为三路 640x480 RGB，每 6 个控制步同步取帧，即仿真时间 10 Hz。
+查看更高取帧率：.\View-ThreeCameras.cmd --capture-hz 20
+完整的无窗口相机测试：.\Test-ThreeCameras.cmd
+停止自动打开的相机测试窗口：.\Stop-ThreeCameras.cmd
+也可直接关闭 PiPER Three Camera Test 窗口。
+
+画面与操作
+主窗口为两臂和桌面的外部观察视角。
+浮动图像面板默认显示 Three Camera RGB：左侧大图为固定总览，右上左腕、右下右腕。
+Camera Views 下的 View 菜单可切换 Composite: all three、Head overview、Left wrist、Right wrist 或 Hide。
+Pause Simulation 暂停物理动作；Resume Simulation 恢复。
+Reset Episode 重新开始左臂抓放，同时重置右臂。
+相机可随着腕部视角看见方块和夹指，夹持时存在局部遮挡是正常现象。
+
+布局与参数
+统一世界坐标：X 轴向机械臂前方，Z 轴向上，长度单位为米，旋转四元数 xyzw。
+左臂基座：(0,0,0)。右臂基座：(0,0.65,0)，两臂并排、同向朝 X 正方向。
+桌面：0.9x1.6m，桌面高度 Z=0。
+固定总览相机：位置(0.95,0.325,1.15)，对准桌面(0.25,0.325,0.08)，水平视野80度。
+两腕相机：固定在各自 gripper_base 上，局部偏移(+0.08,+0.04,+0.025)，对准局部(0,0,0.145)，水平视野90度。
+每路输出640x480 RGB uint8及理想深度float32，深度单位米；图像外/无命中区域深度为0。
+相机内参和每帧外参存于 evidence\three_cameras\camera-test.json。
+三路在同一物理步采集；脚本记录并检查采集帧号一致，腕部相机与夹爪的相对变换保持恒定。
+
+成像范围
+当前为通用针孔模型与 Newton Warp 轻量渲染，不含真实镜头畸变、自动曝光、运动模糊、双目深度空洞或相机噪声。
+没有把理想深度当作真实深度精度，也没有使用真实摄像头或访问 USB 相机。
+相机颜色像素检查仅确认画面中存在红色目标，不是物体识别、双目标可见性或抓取成功率模型。
+20 Hz 是仿真时间中的取帧率，实际墙钟速度见 camera-test.json；不承诺在笔记本上实时20组三路图像/秒。
+实时窗口使用10 Hz，以降低负担。4090主机尚未接入。
+
+实体型号参考（未采购，也未声称已精确模拟）
+固定总览可参考 RealSense D455；两腕近距可参考 RealSense D405 各一台。
+D455适合约0.6-6m总览，D405适合约7-50cm近距观察；具体最小距离、视野与有效深度取决于stream profile。
+D455的RGB与深度视野并不相同，D405的标称视野也不能直接替换本场景640x480针孔内参。
+实物接入时应选择支持的图像profile，并从SDK读取实际内参，再校准安装外参。
+厂家资料：
+https://www.realsenseai.com/product-family/450-series/
+https://www.realsenseai.com/products/stereo-depth-camera-d405/
+https://dev.realsenseai.com/download/42003/
+
+输出文件
+src\piper_reach\tasks\camera_rig\env_cfg.py：布局、安装偏移、镜头与渲染设置。
+scripts\test_three_cameras.py：传感器测试、同期采集、实时三视角展示。
+evidence\three_cameras\camera-test.json：完整回合测试结果和逐帧标定信息。
+evidence\three_cameras\frame_*_views.jpg：接近、抓取、抬起、搬运与释放的三视角组合图。
+evidence\three_cameras\frame_*_<相机名>.png：单路原始RGB图像。
+evidence\three_cameras\frame_*_<相机名>_depth.npy：理想深度数组。
+evidence\three_cameras\live-status.json：实时窗口最近一批采集状态。
+evidence\three_cameras\preservation-before.json 和 preservation-after.json：原任务保护校验。
+这些文件尚未组成可以直接交给π0.5的标准训练数据集。
+
+下一步可在本布局上增加同步关节/动作/语言标签的轨迹记录器，之后才做视觉定位与闭环控制。
+
